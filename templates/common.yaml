@@ -1,0 +1,25 @@
+# Template for the Namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: plutonium-servers
+---
+# Template for the Secret
+apiVersion: v1
+kind: Secret
+metadata:
+  name: plutonium-keys
+  namespace: plutonium-servers
+type: Opaque
+stringData:
+  "{{ .Values.server.serverKeyName }}-{{ .Values.region }}": "{{ .Values.server.serverKeyValue }}"
+---
+# Template for the ConfigMap
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.server.configMapName }}
+  namespace: plutonium-servers
+data:
+  {{ .Values.server.configFile }}: |
+{{ .Values.server.configData | indent 4 }}

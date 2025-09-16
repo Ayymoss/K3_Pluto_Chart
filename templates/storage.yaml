@@ -1,0 +1,52 @@
+# --- Persistent Volumes (PVs) ---
+# PV for Game Files (Read-Only)
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: {{ .Values.server.game }}-game-files-pv-{{ .Values.region }}
+spec:
+  capacity: { storage: 10Gi }
+  accessModes: [ "ReadOnlyMany" ]
+  persistentVolumeReclaimPolicy: Retain
+  nfs:
+    path: {{ .Values.server.storage.gameFilesPath }}
+    server: {{ .Values.nfsServer }}
+    readOnly: true
+---
+# PV for Container Storage (Read-Write)
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: {{ .Values.server.name }}-storage-pv-{{ .Values.region }}
+spec:
+  capacity: { storage: 5Gi }
+  accessModes: [ "ReadWriteMany" ]
+  persistentVolumeReclaimPolicy: Retain
+  nfs:
+    path: {{ .Values.server.storage.appDataPath }}
+    server: {{ .Values.nfsServer }}
+---
+# --- Persistent Volume Claims (PVCs) ---
+# PVC for Game Files
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Values.server.game }}-game-files-pvc-{{ .Values.region }}
+  namespace: plutonium-servers
+spec:
+  accessModes: [ "ReadOnlyMany" ]
+  storageClassName: ""
+  resources: { requests: { storage: 10Gi } }
+  volumeName: {{ .Values.server.game }}-game-files-pv-{{ .Values.region }}
+---
+# PVC for Container Storage
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Values.server.name }}-storage-pvc-{{ .Values.region }}
+  namespace: plutonium-servers
+spec:
+  accessModes: [ "ReadWriteMany" ]
+  storageClassName: ""
+  resources: { requests: { storage: 5Gi } }
+  volumeName: {{ .Values.server.name }}-storage-pv-{{ .Values.region }}

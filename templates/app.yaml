@@ -1,0 +1,72 @@
+# --- Deployment ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.server.name }}-{{ .Values.region }}
+  namespace: plutonium-servers
+  labels:
+    app: {{ .Values.server.name }}-{{ .Values.region }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Values.server.name }}-{{ .Values.region }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.server.name }}-{{ .Values.region }}
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - { key: region, operator: In, values: [ "{{ .Values.region }}" ] }
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+      - name: container
+        image: ghcr.io/ayymoss/plutainer:latest
+        ports:
+        - containerPort: {{ .Values.server.port }}
+          protocol: UDP
+        env:
+        - name: PLUTO_SERVER_KEY
+          valueFrom:
+            secretKeyRef:
+              name: plutonium-keys
+              key: "{{ .Values.server.serverKeyName }}-{{ .Values.region }}"
+        - { name: PLUTO_CONFIG_FILE, value: {{ .Values.server.configFile | quote }} }
+        - { name: PLUTO_GAME, value: {{ .Values.server.game | quote }} }
+        - { name: PLUTO_PORT, value: {{ .Values.server.port | quote }} }
+        volumeMounts:
+        - { name: gamefiles, mountPath: /home/plutainer/gamefiles, readOnly: true }
+        - { name: appdata, mountPath: /home/plutainer/app }
+        - { name: server-config, mountPath: "/home/plutainer/app/{{ .Values.server.configFile }}", subPath: "{{ .Values.server.configFile }}" }
+      volumes:
+      - name: gamefiles
+        persistentVolumeClaim:
+          claimName: {{ .Values.server.game }}-game-files-pvc-{{ .Values.region }}
+      - name: appdata
+        persistentVolumeClaim:
+          claimName: {{ .Values.server.name }}-storage-pvc-{{ .Values.region }}
+      - name: server-config
+        configMap:
+          name: {{ .Values.server.configMapName }}
+---
+# --- Service ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.server.name }}-service-{{ .Values.region }}
+  namespace: plutonium-servers
+spec:
+  selector:
+    app: {{ .Values.server.name }}-{{ .Values.region }}
+  type: LoadBalancer
+  ports:
+  - protocol: UDP
+    port: {{ .Values.server.port }}
+    targetPort: {{ .Values.server.port }}

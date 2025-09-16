@@ -1,0 +1,36 @@
+# -- Global settings for this deployment
+region: "eu"
+nfsServer: "10.10.1.5"
+
+# -- Tolerations to allow scheduling on the control-plane node
+# Set to empty "{}" if deploying to a regular worker node.
+tolerations:
+  - key: "node-role.kubernetes.io/control-plane"
+    operator: "Exists"
+    effect: "NoSchedule"
+  - key: "node-role.kubernetes.io/master"
+    operator: "Exists"
+    effect: "NoSchedule"
+
+# -- Server specific configuration for our T4 server
+server:
+  name: "t4sp-zom"
+  port: 28962
+  game: "t4sp"
+  
+  # -- Server Key (retrieved from the 'plutonium-keys' secret)
+  serverKeyName: "t4-key"
+  serverKeyValue: "FHCbfxYMMLDojoNysATr4uHaaTDYSP4Z"
+  
+  # -- Config file details
+  configFile: "server_zm.cfg"
+  configMapName: "t4sp-zom-config"
+  configData: |
+    sets sv_hostname "My T4 Zombies Server (Helm)"
+    sets sv_maxclients "8"
+    // Add all other dvars here, one per line
+
+  # -- NFS paths for this specific server
+  storage:
+    gameFilesPath: "/volume1/K3Storage/_Servers/T4ServerFiles"
+    appDataPath: "/volume1/K3Storage/Plutonium/EU/t4sp-zom-eu"
